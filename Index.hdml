@@ -1,8 +1,4 @@
-
-<!DOCTYPE html>
-<html lang="bn">
-<head>
-    <meta charset="UTF-8">
+   <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>আমার বাজার | Amar Bazar - প্রিমিয়াম ই-কমার্স</title>
     <!-- Tailwind CSS -->
@@ -271,5 +267,4 @@
                 
                 <div class="flex items-center gap-2">
                     <label for="sortSelect" class="text-sm text-slate-600 whitespace-nowrap" data-i18n="sortLabel">সাজান:</label>
-                    <select id="sortSelect" onchange="handleSort(this.value)" class="bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-700 focus:outline-none focus:border-theme-primary">
-             
+                    <select id="sortSelect" onchange="handleSort(this.value)" class="bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-700 focus:outline-none focus:border-theme-primary" 
