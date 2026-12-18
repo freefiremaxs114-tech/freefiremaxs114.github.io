@@ -139,3 +139,143 @@
         { id: 3, name: "টেবিল ল্যাম্প", cat: "হোম ও লাইফস্টাইল", price: 850, img: "[https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=500](https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=500)", desc: "পড়াশোনা ও ঘরের সৌন্দর্য বৃদ্ধির জন্য চমৎকার ল্যাম্প।" }
     ];
 
+    let products = JSON.parse(localStorage.getItem('myShopProducts')) || defaultProducts;
+    let cart = JSON.parse(localStorage.getItem('myShopCart')) || [];
+    let currentCat = "সব";
+
+    function saveData() {
+        localStorage.setItem('myShopProducts', JSON.stringify(products));
+        localStorage.setItem('myShopCart', JSON.stringify(cart));
+    }
+
+    function renderCategories() {
+        const cats = ["সব", "ইলেকট্রনিক্স", "ফ্যাশন", "হোম ও লাইফস্টাইল", "কিডস"];
+        document.getElementById('categoryBar').innerHTML = cats.map(c =>
+            `<button class="cat-btn ${c === currentCat ? 'active' : ''}" onclick="filterCat('${c}')">${c}</button>`
+        ).join('');
+    }
+
+    function filterCat(cat) {
+        currentCat = cat;
+        renderCategories();
+        renderProducts();
+    }
+
+    function renderProducts() {
+        const list = currentCat === "সব" ? products : products.filter(p => p.cat === currentCat);
+        document.getElementById('productGrid').innerHTML = list.map(p => `
+            <div class="card">
+                <img src="${p.img || '[https://via.placeholder.com/300](https://via.placeholder.com/300)'}" alt="${p.name}" onclick="showDetail(${p.id})">
+                <div class="card-body">
+                    <div class="card-title" onclick="showDetail(${p.id})">${p.name}</div>
+                    <div class="card-cat">${p.cat}</div>
+                    <div class="card-price">৳${p.price}</div>
+                    <div class="card-actions">
+                        <button class="btn btn-primary" onclick="addToCart(${p.id})">কার্টে নিন</button>
+                        <button class="btn btn-red" onclick="deleteProduct(${p.id})" style="flex:0;">🗑</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+        document.getElementById('cartCount').innerText = cart.reduce((s, i) => s + i.qty, 0);
+    }
+
+    function showDetail(id) {
+        const p = products.find(x => x.id === id);
+        if (!p) return;
+        document.getElementById('dImg').src = p.img || '[https://via.placeholder.com/300](https://via.placeholder.com/300)';
+        document.getElementById('dTitle').innerText = p.name;
+        document.getElementById('dCat').innerText = p.cat;
+        document.getElementById('dPrice').innerText = '৳' + p.price;
+        document.getElementById('dDesc').innerText = p.desc || 'কোনো বিবরণ দেওয়া হয়নি।';
+        document.getElementById('dAddBtn').onclick = () => { addToCart(p.id); closeModal('detailModal'); };
+        openModal('detailModal');
+    }
+
+    function addToCart(id) {
+        const item = cart.find(x => x.id === id);
+        if (item) item.qty++;
+        else {
+            const p = products.find(x => x.id === id);
+            cart.push({ id: p.id, name: p.name, price: p.price, qty: 1 });
+        }
+        saveData();
+        renderProducts();
+    }
+
+    function openCart() {
+        const box = document.getElementById('cartItems');
+        let total = 0;
+        if (cart.length === 0) {
+            box.innerHTML = '<p style="color:#64748b;">আপনার কার্ট খালি।</p>';
+        } else {
+            box.innerHTML = cart.map((i, idx) => {
+                total += i.price * i.qty;
+                return `<div class="cart-item">
+                    <div><b>${i.name}</b><br><small>৳${i.price} x ${i.qty}</small></div>
+                    <button class="btn btn-red" onclick="removeFromCart(${idx})">বাদ দিন</button>
+                </div>`;
+            }).join('');
+        }
+        document.getElementById('cartTotal').innerText = total;
+        openModal('cartModal');
+    }
+
+    function removeFromCart(idx) {
+        cart.splice(idx, 1);
+        saveData();
+        openCart();
+        renderProducts();
+    }
+
+    function orderWhatsApp() {
+        if (cart.length === 0) return alert('আগে কার্টে প্রোডাক্ট যোগ করুন!');
+        const name = document.getElementById('custName').value.trim();
+        const phone = document.getElementById('custPhone').value.trim();
+        const addr = document.getElementById('custAddress').value.trim();
+        if (!name || !phone || !addr) return alert('দয়া করে নাম, নম্বর ও ঠিকানা পূরণ করুন।');
+
+        let msg = `নতুন অর্ডার!\nনাম: ${name}\nফোন: ${phone}\nঠিকানা: ${addr}\n\nপ্রোডাক্টসমূহ:\n`;
+        let total = 0;
+        cart.forEach(i => {
+            msg += `- ${i.name} (${i.qty} টি) = ৳${i.price * i.qty}\n`;
+            total += i.price * i.qty;
+        });
+        msg += `\nমোট বিল: ৳${total}`;
+        window.open(`[https://wa.me/$](https://wa.me/$){WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function addProduct() {
+        const name = document.getElementById('pName').value.trim();
+        const cat = document.getElementById('pCat').value;
+        const price = Number(document.getElementById('pPrice').value);
+        const img = document.getElementById('pImg').value.trim();
+        const desc = document.getElementById('pDesc').value.trim();
+        if (!name || !price) return alert('প্রোডাক্টের নাম ও দাম দিন।');
+
+        products.unshift({ id: Date.now(), name, cat, price, img, desc });
+        saveData();
+        renderProducts();
+        closeModal('adminModal');
+        document.getElementById('pName').value = '';
+        document.getElementById('pPrice').value = '';
+        document.getElementById('pImg').value = '';
+        document.getElementById('pDesc').value = '';
+    }
+
+    function deleteProduct(id) {
+        if (!confirm('এই প্রোডাক্টটি মুছে ফেলতে চান?')) return;
+        products = products.filter(p => p.id !== id);
+        cart = cart.filter(c => c.id !== id);
+        saveData();
+        renderProducts();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+    renderCategories();
+    renderProducts();
+</script>
+</body>
+</html>
